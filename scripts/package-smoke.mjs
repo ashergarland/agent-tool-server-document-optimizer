@@ -205,14 +205,15 @@ const main = async () => {
       font,
     });
     await writeFile(join(consumer, 'smoke.pdf'), await smokePdf.save({ useObjectStreams: false }));
-    for (const fixture of ['headings.docx', 'malformed.docx']) {
+    for (const fixture of ['headings.docx', 'malformed.docx', 'malformed.pdf']) {
       await copyFile(
         join(repositoryRoot, 'tests', 'fixtures', 'documents', fixture),
         join(consumer, fixture),
       );
     }
     const sourceHashes = new Map();
-    for (const fixture of ['smoke.pdf', 'headings.docx', 'malformed.docx']) {
+    await copyFile(join(consumer, 'smoke.pdf'), join(temporaryRoot, 'outside.pdf'));
+    for (const fixture of ['smoke.pdf', 'headings.docx', 'malformed.docx', 'malformed.pdf']) {
       sourceHashes.set(
         fixture,
         createHash('sha256')
@@ -362,12 +363,20 @@ const main = async () => {
         ),
       'Packed DOCX section lost text or archive provenance',
     );
-    for (const sourcePath of ['malformed.docx', '../outside.pdf']) {
+    for (const [sourcePath, code] of [
+      ['malformed.docx', 'bad_request'],
+      ['malformed.pdf', 'bad_request'],
+      ['../outside.pdf', 'forbidden'],
+    ]) {
       const rejected = await client.request('tools/call', {
         name: 'optimize_document',
         arguments: { sourcePath },
       });
-      assert(rejected.result?.isError === true, `Expected rejection for ${sourcePath}`);
+      assert(
+        rejected.result?.isError === true &&
+          JSON.parse(rejected.result.content[0].text).code === code,
+        `Expected ${code} for ${sourcePath}: ${JSON.stringify(rejected)}`,
+      );
     }
 
     const exit = await client.shutdown();
@@ -384,7 +393,11 @@ const main = async () => {
       name: 'optimize_document',
       arguments: { sourcePath: 'headings.docx' },
     });
-    assert(limited.result?.isError === true, 'Packed entrypoint ignored the source size limit');
+    assert(
+      limited.result?.isError === true &&
+        JSON.parse(limited.result.content[0].text).code === 'limit_exceeded',
+      'Packed entrypoint ignored the source size limit',
+    );
     const limitedExit = await client.shutdown();
     assert(limitedExit.code === 0, 'Size-limited entrypoint did not exit cleanly');
     assert(
