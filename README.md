@@ -230,15 +230,14 @@ npm run build
 npm run openapi:emit
 npm run metadata:validate
 npm run package:smoke
+npm run artifact:conformance
 npm audit --omit=dev --audit-level=high
 git diff --check
 ```
 
-Deployment contract v1 is validated against exact Platform revision
-`98ec8162fb11d5c04aee9e6f7b3625a472a0180d`:
+Deployment contract v1 is validated using the published Platform 0.5.1 packages:
 
 ```powershell
-$env:AGENT_TOOL_PLATFORM_CHECKOUT = 'C:\path\to\agent-tool-platform-at-98ec816'
 npm run deployment:validate
 npm run deployment:conformance
 ```
