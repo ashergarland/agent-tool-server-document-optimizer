@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
-import { access, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -204,6 +205,22 @@ const main = async () => {
       font,
     });
     await writeFile(join(consumer, 'smoke.pdf'), await smokePdf.save({ useObjectStreams: false }));
+    for (const fixture of ['headings.docx', 'malformed.docx', 'malformed.pdf']) {
+      await copyFile(
+        join(repositoryRoot, 'tests', 'fixtures', 'documents', fixture),
+        join(consumer, fixture),
+      );
+    }
+    const sourceHashes = new Map();
+    await copyFile(join(consumer, 'smoke.pdf'), join(temporaryRoot, 'outside.pdf'));
+    for (const fixture of ['smoke.pdf', 'headings.docx', 'malformed.docx', 'malformed.pdf']) {
+      sourceHashes.set(
+        fixture,
+        createHash('sha256')
+          .update(await readFile(join(consumer, fixture)))
+          .digest('hex'),
+      );
+    }
     runNpm(
       ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false', tarball],
       { cwd: consumer },
@@ -282,7 +299,9 @@ const main = async () => {
     assert(
       typeof documentId === 'string' &&
         result.manifest.source?.format === 'pdf' &&
-        result.manifest.metrics?.pageCount === 1,
+        result.manifest.metrics?.pageCount === 1 &&
+        result.manifest.source.sha256 === sourceHashes.get('smoke.pdf') &&
+        result.manifest.provenance?.sourceSha256 === sourceHashes.get('smoke.pdf'),
       'optimize_document returned the wrong manifest',
     );
 
@@ -313,10 +332,86 @@ const main = async () => {
       'get_document_section returned no extracted PDF text',
     );
 
+    const docx = await client.request('tools/call', {
+      name: 'optimize_document',
+      arguments: { sourcePath: 'headings.docx' },
+    });
+    const docxManifest = docx.result?.structuredContent?.manifest;
+    assert(
+      docx.result?.isError !== true &&
+        docxManifest?.source?.format === 'docx' &&
+        docxManifest.source.sha256 === sourceHashes.get('headings.docx') &&
+        docxManifest.provenance?.sourceSha256 === sourceHashes.get('headings.docx'),
+      `Packed DOCX processing or provenance failed: ${JSON.stringify(docx)}`,
+    );
+    const docxOutline = await client.request('tools/call', {
+      name: 'get_document_outline',
+      arguments: { documentId: docxManifest.documentId },
+    });
+    const overview = docxOutline.result?.structuredContent?.entries?.find(
+      (entry) => entry.title === 'Overview',
+    );
+    assert(overview?.sectionId, 'Packed DOCX outline has no Overview section');
+    const docxSection = await client.request('tools/call', {
+      name: 'get_document_section',
+      arguments: { documentId: docxManifest.documentId, sectionId: overview.sectionId },
+    });
+    assert(
+      docxSection.result?.structuredContent?.content?.includes('archive-entry provenance') &&
+        docxSection.result.structuredContent.provenance?.some(
+          (block) => block.provenance?.archiveEntry === 'word/document.xml',
+        ),
+      'Packed DOCX section lost text or archive provenance',
+    );
+    for (const [sourcePath, code] of [
+      ['malformed.docx', 'bad_request'],
+      ['malformed.pdf', 'bad_request'],
+      ['../outside.pdf', 'forbidden'],
+    ]) {
+      const rejected = await client.request('tools/call', {
+        name: 'optimize_document',
+        arguments: { sourcePath },
+      });
+      assert(
+        rejected.result?.isError === true &&
+          JSON.parse(rejected.result.content[0].text).code === code,
+        `Expected ${code} for ${sourcePath}: ${JSON.stringify(rejected)}`,
+      );
+    }
+
     const exit = await client.shutdown();
     assert(exit.code === 0, `Packed entrypoint exited with code ${String(exit.code)}`);
     assert(client.nonProtocolOutput.length === 0, 'Packed entrypoint wrote non-protocol stdout');
     assert(client.stderr === '', `Packed entrypoint wrote to stderr:\n${client.stderr}`);
+
+    client = new McpClient(installedEntry, consumer, {
+      DOCUMENT_OPTIMIZER_ROOT: consumer,
+      DOCUMENT_OPTIMIZER_MAX_SOURCE_BYTES: '1024',
+    });
+    await client.initialize();
+    const limited = await client.request('tools/call', {
+      name: 'optimize_document',
+      arguments: { sourcePath: 'headings.docx' },
+    });
+    assert(
+      limited.result?.isError === true &&
+        JSON.parse(limited.result.content[0].text).code === 'limit_exceeded',
+      'Packed entrypoint ignored the source size limit',
+    );
+    const limitedExit = await client.shutdown();
+    assert(limitedExit.code === 0, 'Size-limited entrypoint did not exit cleanly');
+    assert(
+      client.nonProtocolOutput.length === 0,
+      'Size-limited entrypoint wrote non-protocol stdout',
+    );
+    for (const [fixture, hash] of sourceHashes) {
+      assert(
+        createHash('sha256')
+          .update(await readFile(join(consumer, fixture)))
+          .digest('hex') === hash,
+        `Packed entrypoint modified ${fixture}`,
+      );
+    }
 
     process.stdout.write(
       `Package smoke passed for ${packageName}@${candidate.version}: ` +
