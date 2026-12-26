@@ -2,6 +2,15 @@
 
 <!-- What capability behavior changed and why? -->
 
+## Specification and impact
+
+<!-- Before behavior changes, propose the spec delta and concrete positive and negative acceptance
+examples; identify affected rules, owners, versions/pins and unresolved decisions. For an internal
+change, explain why it has no observable effect and identify regression evidence. -->
+
+- [ ] Examples verified and affected specification, documentation and runbooks synchronized in this PR
+- [ ] Checks, unverified cases, gaps, base revision and overlapping work recorded below
+
 ## Validation
 
 - [ ] Formatting, linting, typechecking, tests/coverage, and build pass

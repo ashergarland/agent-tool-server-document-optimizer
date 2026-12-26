@@ -31,6 +31,9 @@ one bounded section
 The checked-in package version remains `0.0.0-development`. Stable tags are stamped only by the
 shared Agent Tool Platform release workflow.
 
+For the reviewed-revision contract, rule coverage, examples, evidence and unresolved decisions,
+see the [capability specification](docs/capability-specification.md).
+
 ## Supported formats
 
 ### PDF
