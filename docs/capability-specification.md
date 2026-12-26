@@ -23,15 +23,15 @@ end-to-end readiness.
 
 ## Coverage map
 
-| Surface | Local rule and controlling contract | Representative evidence and open gap |
-| --- | --- | --- |
-| `optimize_document`, admission, identity and cache | [DOCOPT-001](#docopt-001--admit-and-optimize-one-document); [tool definition](../src/tools/definitions.ts), [configuration schema](../schemas/local-configuration.schema.json) | [Safety](../tests/unit/safety.test.ts), [PDF](../tests/unit/pdf.test.ts), [DOCX](../tests/unit/docx.test.ts); not exhaustive parser compatibility |
-| `inspect_document`, representation and fidelity | [DOCOPT-002](#docopt-002--inspect-the-representation); [model schema](../src/domain/model.ts) | [Representation](../tests/unit/representation.test.ts), PDF and DOCX fixtures; no semantic fidelity guarantee |
-| `get_document_outline` | [DOCOPT-003](#docopt-003--page-the-outline); [tool definition](../src/tools/definitions.ts) | [Tool flow](../tests/unit/tools.test.ts); not every offset boundary is tested |
-| `get_document_section` | [DOCOPT-004](#docopt-004--read-a-section-slice); [tool definition](../src/tools/definitions.ts), [model schema](../src/domain/model.ts) | [DOCX fixtures](../tests/unit/docx.test.ts); provenance truncation edge not comprehensively tested |
-| `get_document_table` | [DOCOPT-005](#docopt-005--page-a-structured-table); [tool definition](../src/tools/definitions.ts), [model schema](../src/domain/model.ts) | [DOCX](../tests/unit/docx.test.ts), [tagged PDF](../tests/unit/pdf.test.ts); no general visual-table reconstruction |
-| `get_document_figure`, Vision and Doc RAG | [DOCOPT-006](#docopt-006--inventory-figures-and-respect-handoff-boundaries); [tool definition](../src/tools/definitions.ts), [model schema](../src/domain/model.ts) | [DOCX](../tests/unit/docx.test.ts), [PDF](../tests/unit/pdf.test.ts), [safety](../tests/unit/safety.test.ts); no actual Vision or Doc RAG handoff test |
-| Transport, configuration, metadata and profile | [DOCOPT-007](#docopt-007--host-and-configure-the-capability); [configuration schema](../schemas/local-configuration.schema.json), [profile](deployment-profiles.md) | [Configuration](../tests/unit/config.test.ts), [Platform conformance](../tests/conformance/platform.test.ts); no live deployment demonstrated |
+| Surface                                            | Local rule and controlling contract                                                                                                                                            | Representative evidence and open gap                                                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `optimize_document`, admission, identity and cache | [DOCOPT-001](#docopt-001--admit-and-optimize-one-document); [tool definition](../src/tools/definitions.ts), [configuration schema](../schemas/local-configuration.schema.json) | [Safety](../tests/unit/safety.test.ts), [PDF](../tests/unit/pdf.test.ts), [DOCX](../tests/unit/docx.test.ts); not exhaustive parser compatibility      |
+| `inspect_document`, representation and fidelity    | [DOCOPT-002](#docopt-002--inspect-the-representation); [model schema](../src/domain/model.ts)                                                                                  | [Representation](../tests/unit/representation.test.ts), PDF and DOCX fixtures; no semantic fidelity guarantee                                          |
+| `get_document_outline`                             | [DOCOPT-003](#docopt-003--page-the-outline); [tool definition](../src/tools/definitions.ts)                                                                                    | [Tool flow](../tests/unit/tools.test.ts); not every offset boundary is tested                                                                          |
+| `get_document_section`                             | [DOCOPT-004](#docopt-004--read-a-section-slice); [tool definition](../src/tools/definitions.ts), [model schema](../src/domain/model.ts)                                        | [DOCX fixtures](../tests/unit/docx.test.ts); provenance truncation edge not comprehensively tested                                                     |
+| `get_document_table`                               | [DOCOPT-005](#docopt-005--page-a-structured-table); [tool definition](../src/tools/definitions.ts), [model schema](../src/domain/model.ts)                                     | [DOCX](../tests/unit/docx.test.ts), [tagged PDF](../tests/unit/pdf.test.ts); no general visual-table reconstruction                                    |
+| `get_document_figure`, Vision and Doc RAG          | [DOCOPT-006](#docopt-006--inventory-figures-and-respect-handoff-boundaries); [tool definition](../src/tools/definitions.ts), [model schema](../src/domain/model.ts)            | [DOCX](../tests/unit/docx.test.ts), [PDF](../tests/unit/pdf.test.ts), [safety](../tests/unit/safety.test.ts); no actual Vision or Doc RAG handoff test |
+| Transport, configuration, metadata and profile     | [DOCOPT-007](#docopt-007--host-and-configure-the-capability); [configuration schema](../schemas/local-configuration.schema.json), [profile](deployment-profiles.md)            | [Configuration](../tests/unit/config.test.ts), [Platform conformance](../tests/conformance/platform.test.ts); no live deployment demonstrated          |
 
 Unless stated otherwise, examples use the repository's synthetic fixtures and refer to calls in one
 running process. Invalid inputs are rejected at the tool boundary; valid-looking but unknown
@@ -70,11 +70,11 @@ signature mismatches and malformed input fail rather than becoming a successful 
 valid bounded local source, or a suitable raw/source tool for unsupported features. Cancellation,
 timeouts, queue saturation and resource limits can also prevent completion.
 
-| Synthetic input / context | Observable result |
-| --- | --- |
-| Optimize `text.pdf` twice unchanged in one process | Same ID; second call reports `cacheHit: true` ([test](../tests/unit/pdf.test.ts)). |
-| `pretend.pdf` containing plain text | `bad_request` for extension/signature mismatch ([test](../tests/unit/safety.test.ts)); renaming is not conversion. |
-| Cache limit 1, optimize `text.pdf` then `image-only.pdf` | Second new document returns `limit_exceeded` ([test](../tests/unit/safety.test.ts)). |
+| Synthetic input / context                                | Observable result                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Optimize `text.pdf` twice unchanged in one process       | Same ID; second call reports `cacheHit: true` ([test](../tests/unit/pdf.test.ts)).                                 |
+| `pretend.pdf` containing plain text                      | `bad_request` for extension/signature mismatch ([test](../tests/unit/safety.test.ts)); renaming is not conversion. |
+| Cache limit 1, optimize `text.pdf` then `image-only.pdf` | Second new document returns `limit_exceeded` ([test](../tests/unit/safety.test.ts)).                               |
 
 **Gaps:** Fixtures cover representative confinement, malformed PDF/DOCX, archive hazards and
 limits, not every filesystem race, parser format, queue or cleanup failure. Intent for identity and
@@ -103,11 +103,11 @@ semantic completeness guarantee. Text boxes and compatibility fallback content m
 warnings; untagged PDF visual tables are not reliable structured cells. For exact original pages
 or binary fidelity, return to a raw/source tool.
 
-| Synthetic input / context | Observable result |
-| --- | --- |
+| Synthetic input / context        | Observable result                                                                                                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Optimize then inspect `text.pdf` | Manifest has PDF identity and extraction details, not a full-document response ([PDF test](../tests/unit/pdf.test.ts), [tool flow](../tests/unit/tools.test.ts)). |
-| `image-only.pdf` | `needs-ocr` and warning, not OCR text ([PDF test](../tests/unit/pdf.test.ts)). |
-| Unknown valid-shaped document ID | `not_found`; optimize the source in this process first ([tool test](../tests/unit/tools.test.ts)). |
+| `image-only.pdf`                 | `needs-ocr` and warning, not OCR text ([PDF test](../tests/unit/pdf.test.ts)).                                                                                    |
+| Unknown valid-shaped document ID | `not_found`; optimize the source in this process first ([tool test](../tests/unit/tools.test.ts)).                                                                |
 
 **Gaps:** Warning overflow is unit-tested with synthetic parsed data, not every parser warning
 combination. Fixture evidence cannot certify summary quality, original layout or completeness.
@@ -124,10 +124,10 @@ use the returned continuation rather than assuming a complete outline. Offset eq
 returns an empty final page; offset greater than total is `bad_request`. See the
 [tool schema](../src/tools/definitions.ts) and [implementation](../src/domain/document-optimizer.ts).
 
-| Synthetic input / context | Observable result |
-| --- | --- |
+| Synthetic input / context                                  | Observable result                                                                                      |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | Optimize `figure.docx`, then call with its ID and defaults | Outline entries provide section IDs for targeted retrieval ([tool test](../tests/unit/tools.test.ts)). |
-| Request `limit: 101` | Tool input is rejected; use a limit of at most 100 ([schema test](../tests/unit/tools.test.ts)). |
+| Request `limit: 101`                                       | Tool input is rejected; use a limit of at most 100 ([schema test](../tests/unit/tools.test.ts)).       |
 
 **Gaps:** The fixture flow does not exercise every pagination boundary or infer that a heading
 hierarchy exactly reproduces source layout.
@@ -148,10 +148,10 @@ representation, not original bytes. Unknown section gives `not_found`; offset be
 length gives `bad_request`. Continue from `nextOffset` or obtain a valid ID from the outline.
 See [implementation](../src/domain/document-optimizer.ts) and [model](../src/domain/model.ts).
 
-| Synthetic input / context | Observable result |
-| --- | --- |
+| Synthetic input / context                                      | Observable result                                                                                |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Retrieve a section of `long-section.docx` with a small maximum | Bounded content and continuation allow further slices ([DOCX test](../tests/unit/docx.test.ts)). |
-| `maxCharacters: 1` | `bad_request` at the tool boundary; minimum is 2 ([tool test](../tests/unit/tools.test.ts)). |
+| `maxCharacters: 1`                                             | `bad_request` at the tool boundary; minimum is 2 ([tool test](../tests/unit/tools.test.ts)).     |
 
 **Gaps:** Tests cover representative clamping and Unicode pagination, not all provenance overflow
 or source layout cases. An offset at a surrogate boundary can be adjusted as reported in the result.
@@ -171,10 +171,10 @@ requested row exceeding the budget give `limit_exceeded`, not a partial row. An 
 `not_found`; an offset beyond the row count is `bad_request`. Retry with a valid ID/offset or a
 suitable configuration or source. See [implementation](../src/domain/document-optimizer.ts).
 
-| Synthetic input / context | Observable result |
-| --- | --- |
+| Synthetic input / context               | Observable result                                                                                  |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `table.docx`, `table-001`, `maxRows: 1` | Headers `Setting`, `Value`; one row and `nextOffset: 1` ([DOCX test](../tests/unit/docx.test.ts)). |
-| Request `maxRows: 101` | Input rejected; page at most 100 rows ([tool test](../tests/unit/tools.test.ts)). |
+| Request `maxRows: 101`                  | Input rejected; page at most 100 rows ([tool test](../tests/unit/tools.test.ts)).                  |
 
 **Gaps:** DOCX structural cells and tagged PDF tables have fixture coverage; an untagged visual
 table is not promised as cells. Not every oversized-header/first-row failure has a direct test.
@@ -202,9 +202,9 @@ verified ingestion, index or search integration. Routing guidance and fixture me
 agent selection or cross-service behavior. See [guidance](../src/tools/guidance.ts),
 [DOCX parser](../src/domain/docx.ts), and [PDF parser](../src/domain/pdf.ts).
 
-| Synthetic input / context | Observable result |
-| --- | --- |
-| `figure.docx`, `figure-001`, then request data | Metadata shows source alt text and PNG; opt-in returns base64 bytes ([DOCX test](../tests/unit/docx.test.ts)). |
+| Synthetic input / context                                            | Observable result                                                                                                 |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `figure.docx`, `figure-001`, then request data                       | Metadata shows source alt text and PNG; opt-in returns base64 bytes ([DOCX test](../tests/unit/docx.test.ts)).    |
 | `large-figure.docx` with a 1,024-byte asset limit and data requested | Figure remains inventoried but data is `unavailable`, with warning ([safety test](../tests/unit/safety.test.ts)). |
 
 **Gaps:** No live Vision, OCR, Doc RAG, rendering or corpus test is established. Owner decisions on
@@ -230,10 +230,10 @@ Use the [configuration schema](../schemas/local-configuration.schema.json) and
 exceed the archive limit. Invalid configuration must be corrected before starting. Platform
 settings are shared runtime concerns, not a separate local provider or secret requirement.
 
-| Synthetic input / context | Observable result |
-| --- | --- |
-| Valid local root and default bounded configuration | Config loads; fixture application can optimize locally ([config](../tests/unit/config.test.ts), [tool flow](../tests/unit/tools.test.ts)). |
-| No root | Document readiness is not ready; configure a usable root ([safety test](../tests/unit/safety.test.ts)). A figure limit greater than the archive limit is rejected ([config test](../tests/unit/config.test.ts)). |
+| Synthetic input / context                          | Observable result                                                                                                                                                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Valid local root and default bounded configuration | Config loads; fixture application can optimize locally ([config](../tests/unit/config.test.ts), [tool flow](../tests/unit/tools.test.ts)).                                                                       |
+| No root                                            | Document readiness is not ready; configure a usable root ([safety test](../tests/unit/safety.test.ts)). A figure limit greater than the archive limit is rejected ([config test](../tests/unit/config.test.ts)). |
 
 The [local example registry entry](../examples/central-registry-entry.json) is validated alongside
 `server.json` by local Platform metadata conformance; this proves neither publishing nor
